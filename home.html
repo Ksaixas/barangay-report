@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barangay Sumbong - Report</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+<style>
+/* -------------------- GLOBAL -------------------- */
+body, html { 
+    margin:0; padding:0; height:100%; 
+    font-family:'Roboto', Arial, sans-serif; 
+    background: url('os-x-lion-crescent-5120x3200-24059.jpg') no-repeat center center; 
+    background-size: cover; color:#fff; 
+}
+
+/* -------------------- HEADER -------------------- */
+header { 
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 25px;
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(12px);
+    border-bottom:1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+    position: sticky;
+    top:0;
+    left:0;
+    z-index:100;
+}
+
+.header-left {
+    display:flex;
+    align-items:center;
+    gap:15px;
+}
+
+.logo-container img {
+    width:55px; height:55px; object-fit:cover;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,0.7);
+    box-shadow:0 0 10px rgba(0,0,0,0.4);
+    transition:0.3s;
+}
+.logo-container img:hover {
+    transform: scale(1.1);
+    box-shadow:0 0 15px rgba(255,255,255,0.5);
+}
+
+header h1 { 
+    margin:0; font-size:2rem; font-weight:700;
+    letter-spacing:1px; text-shadow:0 0 10px rgba(0,0,0,0.6);
+}
+
+/* -------------------- PROFILE -------------------- */
+.profile-card { 
+    display:flex; align-items:center; gap:12px; cursor:pointer;
+    padding:8px 12px;
+    background: rgba(255,255,255,0.12);
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.1);
+    transition:0.3s;
+}
+.profile-card:hover { background: rgba(255,255,255,0.18); }
+
+.profile-icon { 
+    width:42px; height:42px; border-radius:50%; 
+    background:#4CAF50;
+    display:flex; justify-content:center; align-items:center;
+    font-weight:bold; font-size:1.2em; color:#fff; 
+}
+
+.profile-info { 
+    display:flex;
+    flex-direction:column;
+    background: rgba(0,0,0,0.75);
+    border:1px solid rgba(255,255,255,0.15);
+    position:absolute;
+    top:75px;
+    right:25px;
+    padding:12px 18px;
+    border-radius:10px;
+    width:180px;
+    max-height:0;
+    overflow:hidden;
+    opacity:0;
+    transform:translateY(-10px);
+    transition:0.3s;
+    z-index:9999;
+}
+.profile-info.expanded {
+    max-height:300px;
+    opacity:1;
+    transform:translateY(0);
+}
+
+#logoutBtn { 
+    margin-top:10px;
+    padding:8px 10px; 
+    border:none; border-radius:10px; 
+    background:#e53935; color:#fff; cursor:pointer; 
+}
+#logoutBtn:hover { background:#c62828; }
+
+/* -------------------- MAIN FORM -------------------- */
+main { display:flex; justify-content:center; margin-top:20px; }
+
+form { 
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(15px);
+    padding:30px; 
+    border-radius:15px;
+    width:90%;
+    max-width:500px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+    border:1px solid rgba(255,255,255,0.2);
+    position:relative;
+}
+
+/* -------------------- INPUT -------------------- */
+.input-icon { 
+    position:relative; 
+    margin:15px 0; 
+    display:flex; 
+    align-items:center; 
+    background: rgba(0,0,0,0.3); 
+    border-radius:12px; 
+    padding:0 10px;
+}
+.input-icon svg { width:24px; height:24px; fill:#fff; margin-right:8px; }
+
+.input-icon input, .input-icon select { 
+    border:none; outline:none; background:none; 
+    color:#fff; font-size:1em; flex:1; padding:12px 0;
+}
+
+/* -------------------- MODERN DROPDOWN -------------------- */
+#suggestions {
+    display:none;
+    position:absolute;
+    top: 200px;
+    width:100%;
+    background: rgba(255,255,255,0.95);
+    color:#333;
+    border-radius:12px;
+    border:1px solid rgba(0,0,0,0.15);
+    box-shadow:0 10px 25px rgba(0,0,0,0.25);
+    overflow:hidden;
+    z-index:9999;
+    animation: fadeIn 0.15s ease-out;
+}
+
+#suggestions div {
+    padding:12px 15px;
+    cursor:pointer;
+    transition:0.15s;
+    font-size:0.95rem;
+    border-bottom:1px solid rgba(0,0,0,0.07);
+}
+#suggestions div:hover {
+    background:#f0f0f0;
+}
+
+/* No results */
+#noResults {
+    padding:12px;
+    text-align:center;
+    font-size:0.9rem;
+    color:#666;
+    display:none;
+}
+
+/* Loading spinner */
+#loadingSpinner {
+    padding:12px;
+    text-align:center;
+    display:none;
+}
+.spinner-dot {
+    width:8px; height:8px;
+    border-radius:50%;
+    display:inline-block;
+    margin:0 3px;
+    background:#4CAF50;
+    animation: bounce 0.6s infinite alternate;
+}
+.spinner-dot:nth-child(2){ animation-delay:0.2s; }
+.spinner-dot:nth-child(3){ animation-delay:0.4s; }
+
+@keyframes bounce {
+    from { transform:translateY(0); }
+    to   { transform:translateY(-6px); }
+}
+
+@keyframes fadeIn {
+    from { opacity:0; transform:translateY(-4px); }
+    to   { opacity:1; transform:translateY(0); }
+}
+
+/* -------------------- MAP -------------------- */
+#map { 
+    height:400px; margin-top:15px; 
+    border-radius:12px; 
+    border:1px solid rgba(255,255,255,0.2);
+}
+
+button { 
+    width:100%; border:none;
+    background: linear-gradient(45deg,#4CAF50,#2e7d32); 
+    padding:12px; 
+    border-radius:12px; cursor:pointer;
+    font-size:1em; color:#fff; 
+}
+button:hover { transform:translateY(-2px); }
+
+.note { text-align:center; margin-top:10px; color:#aaa; font-size:0.9em; }
+
+/* -------------------- USE CURRENT LOCATION BUTTON -------------------- */
+#useLocationBtn {
+    width:100%;
+    padding:10px 12px;
+    margin-top:5px;
+    border:none;
+    border-radius:12px;
+    background: #1976d2;
+    color:#fff;
+    cursor:pointer;
+    font-size:0.95em;
+    transition:0.3s;
+    position:relative;
+}
+#useLocationBtn:hover { background:#1565c0; }
+
+#useLocationBtn .loader {
+    display:none;
+    position:absolute;
+    right:10px;
+    top:50%;
+    transform:translateY(-50%);
+    width:16px;
+    height:16px;
+    border:2px solid #fff;
+    border-top:2px solid transparent;
+    border-radius:50%;
+    animation: spin 0.8s linear infinite;
+}
+
+#useLocationBtn .cancelInline {
+    display:none;
+    position:absolute;
+    right:35px;
+    top:50%;
+    transform:translateY(-50%);
+    padding:2px 6px;
+    font-size:0.75em;
+    background:#c62828;
+    border-radius:8px;
+    cursor:pointer;
+}
+#useLocationBtn .cancelInline:hover { background:#b71c1c; }
+
+@keyframes spin {
+    0% { transform:translateY(-50%) rotate(0deg); }
+    100% { transform:translateY(-50%) rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <div class="logo-container"><img src="123.png" alt="Barangay Logo"></div>
+        <h1>Barangay Sumbong</h1>
+    </div>
+
+    <div class="profile-card" id="profileCard">
+        <div class="profile-icon" id="profileIcon">U</div>
+        <div class="profile-info" id="profileInfo">
+            <span id="userName"></span>
+            <span id="userEmail"></span>
+            <span id="userPhone"></span>
+            <button id="logoutBtn">Logout</button>
+        </div>
+    </div>
+</header>
+
+<main>
+<form id="reportForm">
+
+<!-- LOCATION INPUT -->
+<div class="input-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5 14.5 7.62 14.5 9 13.38 11.5 12 11.5z"/>
+    </svg>
+    <input type="text" id="locationInput" placeholder="Type location here" autocomplete="off">
+</div>
+
+<!-- USE CURRENT LOCATION BUTTON (Below location input) -->
+<button type="button" id="useLocationBtn">📍 Use Current Location
+    <span class="loader"></span>
+    <span class="cancelInline">Cancel</span>
+</button>
+
+<!-- MODERN DROPDOWN -->
+<div id="suggestions">
+    <div id="loadingSpinner">
+        <span class="spinner-dot"></span>
+        <span class="spinner-dot"></span>
+        <span class="spinner-dot"></span>
+    </div>
+    <div id="noResults">No results found</div>
+</div>
+
+<!-- CATEGORY -->
+<div class="input-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M19 3H5c-1.1 0-2 .9-2 2v14l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+    </svg>
+    <select name="category" required>
+        <option value="">Select Problem Type</option>
+        <option value="Kalsada">Kalsada</option>
+        <option value="Basura">Basura</option>
+        <option value="Ilaw">Ilaw</option>
+        <option value="Iba pa">Iba pa</option>
+    </select>
+</div>
+
+<!-- MAP -->
+<div id="map"></div>
+
+<input type="hidden" id="lat" name="latitude">
+<input type="hidden" id="lng" name="longitude">
+<input type="hidden" id="locationName" name="locationName">
+
+<input type="file" name="image" accept="image/*">
+<button type="submit">Submit Report</button>
+
+<p class="note">*Type location, select from suggestions, adjust marker if needed (Nueva Ecija only)</p>
+
+</form>
+</main>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+/* ------------------ LOGIN CHECK ------------------ */
+if(!sessionStorage.getItem('userName')) {
+    alert("Login first!");
+    window.location.href="index.html";
+}
+
+document.getElementById('userName').textContent = sessionStorage.getItem('userName');
+document.getElementById('userEmail').textContent = sessionStorage.getItem('userEmail');
+document.getElementById('userPhone').textContent = sessionStorage.getItem('userPhone');
+document.getElementById('profileIcon').textContent = sessionStorage.getItem('userName').charAt(0).toUpperCase();
+
+document.getElementById('profileCard').addEventListener('click', ()=>{
+    document.getElementById('profileInfo').classList.toggle('expanded');
+});
+
+/* ------------------ MAP ------------------ */
+var neBounds = [[14.8,120.3],[16.2,121.8]];
+var map = L.map('map',{
+    maxBounds: neBounds,
+    maxBoundsViscosity:1,
+    minZoom:9,
+    maxZoom:18
+}).setView([15.5,121.0],10);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'' }).addTo(map);
+
+var marker = L.marker([15.5,121.0], {draggable:true}).addTo(map);
+
+document.getElementById('lat').value=15.5;
+document.getElementById('lng').value=121.0;
+
+/* ------------------ AUTOCOMPLETE ------------------ */
+const suggestions = document.getElementById("suggestions");
+const noResults = document.getElementById("noResults");
+const loadingSpinner = document.getElementById("loadingSpinner");
+
+let searchTimeout;
+
+document.getElementById('locationInput').addEventListener('input', function(){
+    clearTimeout(searchTimeout);
+    let q = this.value.trim();
+    if(q.length < 2){
+        suggestions.style.display = "none";
+        return;
+    }
+    suggestions.style.display = "block";
+    loadingSpinner.style.display = "block";
+    noResults.style.display = "none";
+
+    searchTimeout = setTimeout(() => {
+        fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=15.5&lon=121.0&lang=en`)
+        .then(res => res.json())
+        .then(data => {
+            Array.from(suggestions.querySelectorAll(".result-item")).forEach(e => e.remove());
+            loadingSpinner.style.display = "none";
+
+            let results = data.features.filter(f =>
+                f.properties.state &&
+                f.properties.state.toLowerCase().includes("nueva ecija")
+            );
+
+            if(results.length === 0){
+                noResults.style.display = "block";
+                return;
+            }
+
+            noResults.style.display = "none";
+
+            results.forEach(f => {
+                let div = document.createElement("div");
+                div.classList.add("result-item");
+                let name = f.properties.name || "";
+                let city = f.properties.city || "";
+                div.textContent = name + (city ? ", " + city : "");
+                div.onclick = () => {
+                    let lat = f.geometry.coordinates[1];
+                    let lng = f.geometry.coordinates[0];
+
+                    document.getElementById("locationInput").value = div.textContent;
+                    document.getElementById("locationName").value = div.textContent;
+                    document.getElementById("lat").value = lat;
+                    document.getElementById("lng").value = lng;
+
+                    map.flyTo([lat,lng],16);
+                    marker.setLatLng([lat,lng]);
+                    suggestions.style.display = "none";
+                };
+                suggestions.appendChild(div);
+            });
+        });
+    }, 400);
+});
+
+/* ------------------ MARKER DRAG ------------------ */
+marker.on('dragend', function(){
+    var c = marker.getLatLng();
+    var lat=c.lat, lng=c.lng;
+    if(lat<14.8) lat=14.8; 
+    if(lat>16.2) lat=16.2;
+    if(lng<120.3) lng=120.3; 
+    if(lng>121.8) lng=121.8;
+    marker.setLatLng([lat,lng]);
+    document.getElementById('lat').value=lat;
+    document.getElementById('lng').value=lng;
+});
+
+/* ------------------ USE CURRENT LOCATION ------------------ */
+let isCancelled = false;
+
+const useLocationBtn = document.getElementById('useLocationBtn');
+const loader = useLocationBtn.querySelector('.loader');
+const cancelInline = useLocationBtn.querySelector('.cancelInline');
+
+useLocationBtn.addEventListener('click', () => {
+    isCancelled = false;
+    loader.style.display = 'inline-block';
+    cancelInline.style.display = 'inline-block';
+
+    cancelInline.onclick = (e) => {
+        e.stopPropagation();
+        isCancelled = true;
+        loader.style.display = 'none';
+        cancelInline.style.display = 'none';
+    };
+
+    if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(pos=>{
+            if(isCancelled) return;
+
+            let lat = pos.coords.latitude;
+            let lng = pos.coords.longitude;
+
+            document.getElementById('lat').value = lat;
+            document.getElementById('lng').value = lng;
+
+            map.flyTo([lat,lng],17);
+            marker.setLatLng([lat,lng]);
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+            .then(r => r.json())
+            .then(data => {
+                if(isCancelled) return;
+                if(data.address){
+                    let display = data.address.road || data.address.neighbourhood || data.display_name;
+                    document.getElementById('locationInput').value = display;
+                    document.getElementById('locationName').value = display;
+                }
+            })
+            .finally(()=>{
+                loader.style.display = 'none';
+                cancelInline.style.display = 'none';
+            });
+
+        }, err => { 
+            if(!isCancelled) alert("Unable to fetch location."); 
+            loader.style.display = 'none';
+            cancelInline.style.display = 'none';
+        });
+    } else {
+        alert("Geolocation not supported.");
+        loader.style.display = 'none';
+        cancelInline.style.display = 'none';
+    }
+});
+</script>
+</body>
+</html>

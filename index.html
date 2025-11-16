@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barangay Sumbong - Login/Register</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body, html { margin:0; padding:0; font-family:'Roboto',sans-serif; height:100%; background: url('os-x-lion-crescent-5120x3200-24059.jpg') no-repeat center center; background-size: cover; background-attachment: fixed; display:flex; justify-content:center; align-items:center; color:#fff; }
+.container { background: rgba(255,255,255,0.1); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding:50px 40px; border-radius:20px; width:90%; max-width:400px; text-align:center; box-shadow:0 8px 32px rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); position: relative; }
+h2 { margin-bottom:25px; }
+input { width:100%; padding:14px 15px; margin:12px 0; border-radius:12px; border:1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color:#fff; outline:none; font-size:1em; transition: all 0.3s; }
+input:focus { border:2px solid #4CAF50; box-shadow:0 0 10px rgba(76,175,80,0.5); }
+button { width:100%; padding:16px; margin:10px 0; border:none; border-radius:12px; background: linear-gradient(45deg,#4CAF50,#2e7d32); cursor:pointer; font-size:1em; transition:0.3s; }
+button:hover { transform:translateY(-3px) scale(1.02); box-shadow:0 8px 25px rgba(0,0,0,0.6); }
+.toggle-link { color:#4CAF50; cursor:pointer; font-size:0.9em; margin-top:10px; display:block; }
+.note { font-size:0.85em; color:#aaa; margin-top:12px; }
+/* SVG user icon */
+.user-icon { width:80px; height:80px; background: rgba(255,255,255,0.2); border-radius:50%; display:flex; justify-content:center; align-items:center; position:absolute; top:-40px; left:50%; transform:translateX(-50%); border:2px solid rgba(255,255,255,0.3); }
+.user-icon svg { width:50px; height:50px; fill:#fff; }
+@media (max-width:480px) {
+    .container { padding:40px 25px; }
+    .user-icon { width:60px; height:60px; }
+    .user-icon svg { width:35px; height:35px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="user-icon">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/>
+        </svg>
+    </div>
+    <h2 id="formTitle">Login</h2>
+
+    <!-- Login Form -->
+    <form id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button type="submit">Login</button>
+        <span class="toggle-link" id="showRegister">Don't have an account? Register</span>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" style="display:none;">
+        <input type="text" id="regName" placeholder="Full Name" required>
+        <input type="email" id="regEmail" placeholder="Email" required>
+        <input type="text" id="regPhone" placeholder="Phone Number" required>
+        <input type="password" id="regPassword" placeholder="Password" required>
+        <button type="submit">Register</button>
+        <span class="toggle-link" id="showLogin">Already have an account? Login</span>
+    </form>
+
+    <p class="note">*All fields are required</p>
+</div>
+
+<script>
+// Toggle forms
+document.getElementById('showRegister').onclick = function() {
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('registerForm').style.display = 'block';
+    document.getElementById('formTitle').textContent = "Register";
+}
+document.getElementById('showLogin').onclick = function() {
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('registerForm').style.display = 'none';
+    document.getElementById('formTitle').textContent = "Login";
+}
+
+// Register
+document.getElementById('registerForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const password = document.getElementById('regPassword').value;
+
+    if(localStorage.getItem(email)){
+        alert("User already exists! Please login.");
+        return;
+    }
+
+    const userData = { name, email, phone, password, loggedIn: false };
+    localStorage.setItem(email, JSON.stringify(userData));
+    alert("Registration successful! You can now login.");
+    document.getElementById('registerForm').reset();
+    document.getElementById('showLogin').click();
+});
+
+// Login with single login check
+document.getElementById('loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    let userData = JSON.parse(localStorage.getItem(email));
+    if(!userData){
+        alert("User not found. Please register first.");
+        return;
+    }
+    if(userData.password !== password){
+        alert("Incorrect password!");
+        return;
+    }
+    if(userData.loggedIn){
+        alert("This user is already logged in somewhere else!");
+        return;
+    }
+
+    // Save session
+    sessionStorage.setItem('userName', userData.name);
+    sessionStorage.setItem('userEmail', userData.email);
+    sessionStorage.setItem('userPhone', userData.phone);
+
+    // Mark as logged in
+    userData.loggedIn = true;
+    localStorage.setItem(email, JSON.stringify(userData));
+
+    window.location.href = "home.html";
+});
+
+// Logout on window close (optional)
+window.addEventListener('beforeunload', function(){
+    const email = sessionStorage.getItem('userEmail');
+    if(email){
+        let userData = JSON.parse(localStorage.getItem(email));
+        if(userData){
+            userData.loggedIn = false;
+            localStorage.setItem(email, JSON.stringify(userData));
+        }
+    }
+});
+</script>
+
+</body>
+</html>
